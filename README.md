@@ -17,47 +17,45 @@
   </a>
 </p>
 
-## 🛠️ How to Build / Compiling from Source
+## 🛠️ Build from Source
 
-If you want to compile Salad XRay from the source code, you'll need the [.NET 8.0 SDK](https://dotnet.microsoft.com/en-us/download) (or newer) installed on your machine.
-
-> ⚠️ **IMPORTANT:** Please open **PowerShell as Administrator** before running the commands below.
-
-### 1. Clone the repository
-
-In your elevated PowerShell window, run:
+Requirements: Windows x64 and the [.NET 8.0 SDK](https://dotnet.microsoft.com/en-us/download) (or newer).
 
 ```powershell
 git clone https://github.com/joseluisfreire/SaladXRay.git
 cd SaladXRay
-```
-
-### 2. Install Required Dependencies
-
-```powershell
-dotnet add package Spectre.Console
-dotnet add package System.Management
-dotnet add package System.Diagnostics.PerformanceCounter
-```
-This project relies on a couple of NuGet packages for the UI and system hardware readings:
-(if default command fails, just add this --source https://api.nuget.org/v3/index.json)
-
-```powershell
-dotnet add package Spectre.Console --source https://api.nuget.org/v3/index.json
-dotnet add package System.Management --source https://api.nuget.org/v3/index.json
-dotnet add package System.Diagnostics.PerformanceCounter --source https://api.nuget.org/v3/index.json
-```
-### 3. Build as a Standalone Executable (Recommended)
-
-To make it easy to run without requiring users to install the .NET runtime, publish it as a single, self-contained executable for Windows x64:
-
-```powershell
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
-### 4. Locate your .exe
+NuGet packages are restored automatically. If the restore fails, add `--source https://api.nuget.org/v3/index.json`.
 
-Once the build is complete, your fresh `SaladXRay.exe` will be located in: 
-`\bin\Release\net8.0\win-x64\publish\`
+Your executable will be in `bin\Release\net8.0\win-x64\publish\`.
 
-Just run the `.exe` and enjoy the X-Ray vision!
+## 🚀 Running
+
+**Run `SaladXRay.exe` as Administrator** (right-click → *Run as administrator*) so hardware sensors and fan control can work.
+
+### Optional components
+
+On first launch, SaladXRay may offer to install these through `winget`. Nothing is installed without your confirmation.
+
+| Component | Why | Without it |
+|---|---|---|
+| [Windows Terminal](https://github.com/microsoft/terminal) (`wt`) | Better colors and symbols; SaladXRay relaunches inside it | Runs in the classic console |
+| [PawnIO](https://pawnio.eu) ([source](https://github.com/namazso/PawnIO)) | Reads CPU power (Watts) | CPU Watts are disabled |
+
+At each prompt: **Y** installs, **N** skips for now, **D** never asks again.
+
+To remove PawnIO: `winget uninstall -e --id namazso.PawnIO`
+
+### Settings
+
+Power settings (kWh price, PSU efficiency, other components' wattage) and prompt choices are saved to `saladxray.json` next to the `.exe`. If that folder is not writable, it falls back to `%LOCALAPPDATA%\SaladXRay\`.
+
+### Command-line options
+
+| Option | Effect |
+|---|---|
+| `--reset-prompts` | Shows the installation prompts again |
+| `--debug` | Shows startup timings before opening the panel |
+
