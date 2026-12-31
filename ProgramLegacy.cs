@@ -37,23 +37,9 @@ namespace SaladXRayPanel
         static bool amdCountersInitFailed = false;
         static bool nvidiaSmiFailed = false;
 
-        // SGS - portado 1:1 do EnvironmentService.cs
-        static DateTime sgsStartTime = DateTime.MinValue;
-        static string sgsStatus = "Offline";
-        static double sgsCpuUsagePct = 0;
-        static double sgsRamMB2 = 0; // MB via WorkingSetPrivate (WMI), não confundir com sgsTotalRxMB/Tx existentes
-        static string sgsNetworkSpeed = "0 bps";
 		//download
 		static bool sizeEstimateLocked = false;
 		static double lastCalcPercentage = -1;
-
-        static readonly Dictionary<string, (ulong PercentProcessorTime, ulong TimestampSys100NS)> _sgsCpuHistory = new();
-        static PerformanceCounter _sgsNetCounter = null;
-        static int _sgsNetCounterPid = -1;
-
-        static string _categoryName = null;
-        static string _counterName = null;
-        static string _idCounterName = null;
 
         static string balance = "Computing...", projected = "Computing...", lastUpdateTimer = "Computing...";
         static string jobId = "Pending...", containerStatus = "Pending...", workTime = "Computing...";
@@ -302,6 +288,7 @@ namespace SaladXRayPanel
         static string workloadHardwareType = "[grey]N/A[/]";
         static string computeWorkloadType = null;
         static bool isBandwidthActive = false;
+		static string bandwidthId = null;
 
         static DateTime lastWalletUpdate = DateTime.MinValue;
         static DateTime jobStartTime = DateTime.MinValue;
@@ -339,7 +326,55 @@ namespace SaladXRayPanel
             return false;
         }
 
+		internal sealed record DlInfo(double Pct, double DoneMB, double TotalMB, double SpeedBps, int EtaSecs);
+		static DlInfo _dl;
 
+		// null quando não está baixando => tabela some
+		internal static DlInfo Download => isPullingState ? _dl : null;
+
+		internal static bool BandwidthActive
+		{
+			get
+			{
+				bool idle = matrixStatus != null && matrixStatus.Contains("Idle", StringComparison.OrdinalIgnoreCase);
+				return isBandwidthActive && !idle;
+			}
+		}
+
+		internal static string BandwidthId =>
+			string.IsNullOrWhiteSpace(bandwidthId) ? "" : bandwidthId;
+	
+		internal static bool GpuWorkloadActive
+		{
+			get
+			{
+				bool idle = matrixStatus != null && matrixStatus.Contains("Idle", StringComparison.OrdinalIgnoreCase);
+				bool usesGpu = !string.IsNullOrEmpty(computeWorkloadType)
+					&& (computeWorkloadType.Contains("GPU", StringComparison.OrdinalIgnoreCase)
+						|| computeWorkloadType.Contains("miner:", StringComparison.OrdinalIgnoreCase));
+				return usesGpu && !idle;
+			}
+		}
+
+		internal static string GpuWorkloadId =>
+			string.IsNullOrWhiteSpace(jobId) || jobId == "Pending..." ? "" : jobId;
+
+		internal static bool CpuWorkloadActive
+		{
+			get
+			{
+				bool idle = matrixStatus != null && matrixStatus.Contains("Idle", StringComparison.OrdinalIgnoreCase);
+				bool usesCpu = !string.IsNullOrEmpty(computeWorkloadType)
+					&& computeWorkloadType
+						.Split(new[] { " + " }, StringSplitOptions.RemoveEmptyEntries)
+						.Any(p => p.Trim().Equals("CPU", StringComparison.OrdinalIgnoreCase));
+				return usesCpu && !idle;
+			}
+		}
+
+		internal static string CpuWorkloadId =>
+			string.IsNullOrWhiteSpace(jobId) || jobId == "Pending..." ? "" : jobId;
+	
         static async Task FetchGpuDemandDataAsync()
         {
             if (isFetchingDemand) return;
@@ -372,6 +407,8 @@ namespace SaladXRayPanel
                         canonicalName = novaMatch.DisplayName;
                         novaTier = novaMatch.DemandTier;
                         novaUtil = novaMatch.Utilization;
+						xrayGraphData.NovaNetUtil = Math.Clamp(novaMatch.Utilization, 0, 100);
+						xrayGraphData.NovaTier = novaMatch.DemandTier ?? "";
                         novaMinEarning = novaMatch.MinEarningRate;
                         novaMaxEarning = novaMatch.MaxEarningRate;
                         novaMatchStatus = $"[bold green]{novaMatch.DisplayName}[/]";
@@ -396,6 +433,8 @@ namespace SaladXRayPanel
                         gpuDemandTier = $"[cyan]{myGpu.DemandTierName}[/] (Recommended Host RAM: {myGpu.RecommendedSpecs?.RamGb}GB)";
 
                         double realBusyPct = Math.Clamp(myGpu.UtilizationPct, 0, 100);
+						xrayGraphData.SaladNetUtil = realBusyPct;
+						xrayGraphData.SaladTier = myGpu.DemandTierName ?? "";
                         gpuNetworkUtil = $"[yellow]{Math.Round(realBusyPct, 1)}%[/] of active machines working";
 
                         if (myGpu.EarningRates != null)
@@ -405,6 +444,8 @@ namespace SaladXRayPanel
                             gpuEarning24h = $"Avg: [bold green]${avg24h:F2}[/] / Max Peak: [bold green]${max24h:F2}[/]";
 						    xrayGraphData.OfficialAvgRateHour = myGpu.EarningRates.AvgEarningRate;
 							xrayGraphData.OfficialMaxRateHour = myGpu.EarningRates.MaxEarningRate;
+							xrayGraphData.OfficialMinRateHour = myGpu.EarningRates.MinEarningRate;
+							xrayGraphData.OfficialTop25RateHour = myGpu.EarningRates.Top25PctEarningRate;
 							xrayGraphData.HasOfficialRate = true;
                         }
                     }
@@ -669,202 +710,6 @@ namespace SaladXRayPanel
             }
         }
 
-        static void InitializeCounterNames()
-        {
-            if (_categoryName != null) return;
-            if (PerformanceCounterCategory.Exists("Processo"))
-            {
-                _categoryName = "Processo";
-                _counterName = "Outros bytes de E/S/s";
-                _idCounterName = "ID do processo";
-            }
-            else
-            {
-                _categoryName = "Process";
-                _counterName = "IO Other Bytes/sec";
-                _idCounterName = "ID Process";
-            }
-        }
-
-        static string GetProcessInstanceNameUnified(int pid, string processName)
-        {
-            try
-            {
-                var cat = new PerformanceCounterCategory(_categoryName);
-                string[] instances = cat.GetInstanceNames();
-
-                foreach (var instance in instances)
-                {
-                    if (instance.StartsWith(processName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        using var cnt = new PerformanceCounter(_categoryName, _idCounterName, instance, true);
-                        if ((int)cnt.NextValue() == pid) return instance;
-                    }
-                }
-            }
-            catch { }
-            return processName;
-        }
-
-        static string FormatNetworkSpeed(double bps)
-        {
-            if (bps < 0) bps = 0;
-            if (bps < 1000) return $"{bps:F0} bps";
-            if (bps < 1000000) return $"{bps / 1000.0:F1} Kbps";
-            return $"{bps / 1000000.0:F1} Mbps";
-        }
-
-        static string CalculateSgsNetworkSpeed(Process sgsProcess)
-        {
-            if (sgsProcess == null)
-            {
-                _sgsNetCounter?.Dispose();
-                _sgsNetCounter = null;
-                _sgsNetCounterPid = -1;
-                return "0 bps";
-            }
-
-            try
-            {
-                int pid = sgsProcess.Id;
-                string processName = sgsProcess.ProcessName;
-
-                if (_sgsNetCounter == null || _sgsNetCounterPid != pid)
-                {
-                    _sgsNetCounter?.Dispose();
-                    string instance = GetProcessInstanceNameUnified(pid, processName);
-                    _sgsNetCounter = new PerformanceCounter(_categoryName, _counterName, instance, true);
-                    _sgsNetCounter.NextValue(); // aquecimento
-                    _sgsNetCounterPid = pid;
-                    return "0 bps";
-                }
-
-                float bytesPerSec = _sgsNetCounter.NextValue();
-                double bps = bytesPerSec * 8.0;
-                return FormatNetworkSpeed(bps);
-            }
-            catch
-            {
-                _sgsNetCounter?.Dispose();
-                _sgsNetCounter = null;
-                _sgsNetCounterPid = -1;
-                return "0 bps";
-            }
-        }
-
-        static void UpdateSgsInfo()
-        {
-            Process[] allProcesses = null;
-            try
-            {
-                allProcesses = Process.GetProcesses();
-                var sgsProcesses = allProcesses
-                    .Where(p => {
-                        try { return p.ProcessName.StartsWith("sgs", StringComparison.OrdinalIgnoreCase); }
-                        catch { return false; }
-                    })
-                    .ToList();
-
-                if (sgsProcesses.Count > 0)
-                {
-                    var oldestSgs = sgsProcesses.OrderBy(p => { try { return p.StartTime; } catch { return DateTime.MaxValue; } }).FirstOrDefault();
-                    if (oldestSgs != null)
-                    {
-                        DateTime? safeStartTime = null;
-                        try { safeStartTime = oldestSgs.StartTime; }
-                        catch
-                        {
-                            try
-                            {
-                                using (var searcher = new ManagementObjectSearcher($"SELECT CreationDate FROM Win32_Process WHERE ProcessId = {oldestSgs.Id}"))
-                                using (var results = searcher.Get())
-                                {
-                                    foreach (ManagementObject obj in results)
-                                        using (obj)
-                                        {
-                                            string wmiDate = obj["CreationDate"]?.ToString();
-                                            if (!string.IsNullOrEmpty(wmiDate)) safeStartTime = ManagementDateTimeConverter.ToDateTime(wmiDate);
-                                        }
-                                }
-                            }
-                            catch { }
-                        }
-                        sgsStartTime = safeStartTime ?? DateTime.Now;
-                        sgsStatus = "Online";
-                    }
-
-                    InitializeCounterNames();
-                    sgsNetworkSpeed = CalculateSgsNetworkSpeed(oldestSgs);
-                }
-                else
-                {
-                    sgsStartTime = DateTime.MinValue;
-                    sgsStatus = "Offline";
-                    sgsNetworkSpeed = CalculateSgsNetworkSpeed(null);
-                }
-            }
-            catch { }
-            finally { if (allProcesses != null) foreach (var p in allProcesses) p.Dispose(); }
-        }
-
-        static void UpdateSgsCpuRam()
-        {
-            try
-            {
-                using var searcher = new ManagementObjectSearcher(
-                    "SELECT Name, PercentProcessorTime, Timestamp_Sys100NS, WorkingSetPrivate FROM Win32_PerfRawData_PerfProc_Process WHERE Name LIKE 'sgs%'");
-
-                double sgsCpuAccumulated = 0;
-                ulong sgsRamBytesAccumulated = 0;
-                int cores = Environment.ProcessorCount;
-                var activeNames = new HashSet<string>();
-
-                using var collection = searcher.Get();
-                foreach (ManagementObject obj in collection)
-                {
-                    using (obj)
-                    {
-                        string name = obj["Name"]?.ToString();
-                        if (string.IsNullOrEmpty(name)) continue;
-                        if (name.Contains("XRay", StringComparison.OrdinalIgnoreCase)) continue;
-
-                        activeNames.Add(name);
-
-                        ulong currentRawCpu = Convert.ToUInt64(obj["PercentProcessorTime"] ?? 0);
-                        ulong currentTimestamp = Convert.ToUInt64(obj["Timestamp_Sys100NS"] ?? 0);
-                        ulong workingSetPrivate = Convert.ToUInt64(obj["WorkingSetPrivate"] ?? 0);
-
-                        sgsRamBytesAccumulated += workingSetPrivate;
-
-                        if (_sgsCpuHistory.TryGetValue(name, out var prev))
-                        {
-                            long deltaCpu = (long)currentRawCpu - (long)prev.PercentProcessorTime;
-                            long deltaTicks = (long)currentTimestamp - (long)prev.TimestampSys100NS;
-
-                            if (deltaTicks > 0 && deltaCpu >= 0)
-                            {
-                                double instancePct = ((double)deltaCpu / deltaTicks) * 100.0;
-                                sgsCpuAccumulated += instancePct;
-                            }
-                        }
-
-                        _sgsCpuHistory[name] = (currentRawCpu, currentTimestamp);
-                    }
-                }
-
-                var staleKeys = _sgsCpuHistory.Keys.Where(k => !activeNames.Contains(k)).ToList();
-                foreach (var key in staleKeys) _sgsCpuHistory.Remove(key);
-
-                sgsCpuUsagePct = cores > 0 ? Math.Clamp(sgsCpuAccumulated / cores, 0, 100) : 0;
-                sgsRamMB2 = sgsRamBytesAccumulated / (1024.0 * 1024.0);
-            }
-            catch
-            {
-                sgsCpuUsagePct = 0;
-                sgsRamMB2 = 0;
-            }
-        }
-
         static void RestoreInitialState(string logsFolder)
         {
             string currentFile = GetMostRecentLogFile(logsFolder);
@@ -1005,6 +850,8 @@ namespace SaladXRayPanel
 
         static void ProcessLogLine(string line, bool isStartup = false)
         {
+			WorkloadTracker.Feed(line);
+			SaladXRayPanel.EventLog.Push(line);
             DateTime timestampLog = DateTime.Now;
             var matchData = Regex.Match(line, @"^(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})");
             if (matchData.Success) DateTime.TryParse(matchData.Groups[1].Value, out timestampLog);
@@ -1066,6 +913,7 @@ if (matchProgress.Success)
     string physicalStr = downloadedMB > 1024
         ? $"{(downloadedMB / 1024.0):F2} GB / {(totalMB / 1024.0):F2} GB"
         : $"{Math.Round(downloadedMB, 0)} MB / {Math.Round(totalMB, 0)} MB";
+		_dl = new DlInfo(percentage, downloadedMB, totalMB, speedBps, etaSecs);
 
     string visualBar = GenerateProgressBar(percentage);
     containerStatus = $"{visualBar} [yellow]{percentage}% {etaStr} | {physicalStr}[/]";
@@ -1094,16 +942,19 @@ if (matchProgress.Success)
                 workloadHardwareType = BuildWorkloadTypeDisplay(computeWorkloadType, isBandwidthActive);
             }
 
-            if (line.Contains("OrchestrationEvent: Workloads"))
-            {
-                isBandwidthActive = false;
-                computeWorkloadType = null;
-            }
-
+			if (line.Contains("OrchestrationEvent: Workloads"))
+			{
+				isBandwidthActive = false;
+				bandwidthId = null;
+				computeWorkloadType = null;
+				SgsResetNode();
+			}
+			 
             var matchBandwidthNode = Regex.Match(line, @"(Bandwidth-[a-zA-Z0-9\-]+)");
             if (matchBandwidthNode.Success)
             {
                 isBandwidthActive = true;
+				SgsParseNode(matchBandwidthNode.Groups[1].Value);
                 workloadHardwareType = BuildWorkloadTypeDisplay(computeWorkloadType, isBandwidthActive);
             }
 
@@ -1116,7 +967,7 @@ if (matchProgress.Success)
 
                 if (wlName.Contains("Bandwidth", StringComparison.OrdinalIgnoreCase))
                 {
-                    // SGS / Bandwidth - mantido isolado (Garantido que não mexe nisso)
+					bandwidthId = wlShortId;
                 }
                 else if (wlKind == "miner")
                 {
@@ -1232,6 +1083,7 @@ if (matchProgress.Success)
 			var matchDisk = Regex.Match(line, @"DistroSize\s*=\s*([0-9.]+)");
 			if (matchDisk.Success && double.TryParse(matchDisk.Groups[1].Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double bytes))
 				VmTelemetryService.SetDistroSizeFromLog(bytes);
+				WorkloadTracker.Sync(jobId, computeWorkloadType, isBandwidthActive, bandwidthId);
         }
 
 		static void CalculateUptime()
@@ -1281,6 +1133,26 @@ if (matchProgress.Success)
             lastDiskFreeCheck = DateTime.Now;
             return cachedDiskFreeStr;
         }
+
+		internal static string DiskKind
+		{
+			get { LoadDiskInfo(); return hostDiskName; }   // já vem com [[tamanho]] escapado
+		}
+
+		internal static (double TotalGb, double FreeGb) DiskSpaceGb()
+		{
+			try
+			{
+				string root = Path.GetPathRoot(SaladLogDirectory) ?? "C:\\";
+				if (cachedDrive == null || cachedDriveRoot != root)
+				{
+					cachedDrive = new DriveInfo(root);
+					cachedDriveRoot = root;
+				}
+				return (cachedDrive.TotalSize / 1073741824.0, cachedDrive.AvailableFreeSpace / 1073741824.0);
+			}
+			catch { cachedDrive = null; return (0, 0); }
+		}
 
         static void LoadRamModuleInfo()
         {
@@ -1490,135 +1362,190 @@ if (matchProgress.Success)
             }
         }
 
-        static void UpdateHostHardware()
+static void UpdateHostHardware()
+{
+    T("  HW > CPU",        HwCpu);
+    T("  HW > RAM module", LoadRamModuleInfo);
+    T("  HW > RAM WMI",    HwRam);
+    T("  HW > GPU",        HwGpu);
+    T("  HW > Disk info",  LoadDiskInfo);
+    T("  HW > Disk WMI",   HwDisk);
+}
+
+static void HwCpu()
+{
+    try
+    {
+        double cpuLoad = GetCurrentCpuLoadPercent();
+        currentCpuLoadPct = Math.Round(cpuLoad, 0);
+
+        cpuFrequencyGHz = showLiveClockMode
+            ? GetLiveClockViaWmi()
+            : GetCurrentCpuFrequencyGHz();
+
+        string freqStr = cpuFrequencyGHz > 0 ? $"{cpuFrequencyGHz:F2} GHz" : "N/A";
+        txtCpu = $"{cachedCpuName} | {freqStr} | {cpuVirtualizationStatus}";
+    }
+    catch
+    {
+        txtCpu = $"{cachedCpuName} | {cpuVirtualizationStatus}";
+        currentCpuLoadPct = 0;
+    }
+}
+
+static void HwRam()
+{
+    try
+    {
+        using var searcher = new ManagementObjectSearcher("SELECT TotalVisibleMemorySize, FreePhysicalMemory FROM Win32_OperatingSystem");
+        using var collection = searcher.Get();
+
+        foreach (ManagementObject obj in collection)
+        {
+            using (obj)
+            {
+                double totalMb = Convert.ToDouble(obj["TotalVisibleMemorySize"] ?? 0) / 1024.0;
+                double freeMb = Convert.ToDouble(obj["FreePhysicalMemory"] ?? 0) / 1024.0;
+                double usedMb = totalMb - freeMb;
+
+                currentRamLoadPct = totalMb > 0 ? Math.Round((usedMb / totalMb) * 100.0, 0) : 0;
+                txtRam = $"{(usedMb / 1024.0):F1}G / {(totalMb / 1024.0):F1}G | {ramExtraInfo}";
+                break;
+            }
+        }
+    }
+    catch
+    {
+        txtRam = ramExtraInfo;
+        currentRamLoadPct = 0;
+    }
+}
+
+static string cachedGpuName;
+static DateTime lastGpuNameTry = DateTime.MinValue;
+
+static void HwGpu()
+{
+    // 1) Padrão: LibreHardwareMonitor (NVIDIA e AMD), sem processo nem WMI
+    var hw = hwSvc;
+    if (hw != null && hw.GpuLoad != null)
+    {
+        currentGpuLoadPct = Math.Round(hw.GpuLoad.Value, 0);
+        string n = (hw.GpuName ?? "GPU")
+            .Replace("NVIDIA GeForce ", "").Replace("NVIDIA ", "")
+            .Replace("AMD Radeon ", "").Replace("Radeon ", "").Trim();
+        txtGpu = $"{n} | {(hw.GpuPower ?? 0):F0}W | {(hw.GpuTemp ?? 0):F0}°C";
+        return;
+    }
+
+    // 2) Fallback NVIDIA: nvidia-smi (só roda se o LHM não entregou o load)
+    bool nvidiaSuccess = false;
+
+    if (!nvidiaSmiFailed)
+    {
+        T("    GPU > nvidia-smi", () =>
         {
             try
             {
-                double cpuLoad = GetCurrentCpuLoadPercent();
-                currentCpuLoadPct = Math.Round(cpuLoad, 0);
-
-                cpuFrequencyGHz = showLiveClockMode
-                    ? GetLiveClockViaWmi()
-                    : GetCurrentCpuFrequencyGHz();
-
-                string freqStr = cpuFrequencyGHz > 0 ? $"{cpuFrequencyGHz:F2} GHz" : "N/A";
-                txtCpu = $"{cachedCpuName} | {freqStr} | {cpuVirtualizationStatus}";
-            }
-            catch
-            {
-                txtCpu = $"{cachedCpuName} | {cpuVirtualizationStatus}";
-                currentCpuLoadPct = 0;
-            }
-
-            LoadRamModuleInfo();
-
-            try
-            {
-                using var searcher = new ManagementObjectSearcher("SELECT TotalVisibleMemorySize, FreePhysicalMemory FROM Win32_OperatingSystem");
-                using var collection = searcher.Get();
-
-                foreach (ManagementObject obj in collection)
+                ProcessStartInfo psi = new ProcessStartInfo
                 {
-                    using (obj)
-                    {
-                        double totalMb = Convert.ToDouble(obj["TotalVisibleMemorySize"] ?? 0) / 1024.0;
-                        double freeMb = Convert.ToDouble(obj["FreePhysicalMemory"] ?? 0) / 1024.0;
-                        double usedMb = totalMb - freeMb;
+                    FileName = "nvidia-smi",
+                    Arguments = "--query-gpu=name,utilization.gpu,power.draw,temperature.gpu --format=csv,noheader,nounits",
+                    RedirectStandardOutput = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                };
 
-                        currentRamLoadPct = totalMb > 0 ? Math.Round((usedMb / totalMb) * 100.0, 0) : 0;
-                        txtRam = $"{(usedMb / 1024.0):F1}G / {(totalMb / 1024.0):F1}G | {ramExtraInfo}";
-                        break;
-                    }
-                }
-            }
-            catch
-            {
-                txtRam = ramExtraInfo;
-                currentRamLoadPct = 0;
-            }
-
-            bool nvidiaSuccess = false;
-
-            if (!nvidiaSmiFailed)
-            {
-                try
+                using (Process proc = Process.Start(psi))
                 {
-                    ProcessStartInfo psi = new ProcessStartInfo 
-                    { 
-                        FileName = "nvidia-smi", 
-                        Arguments = "--query-gpu=name,utilization.gpu,power.draw,temperature.gpu --format=csv,noheader,nounits", 
-                        RedirectStandardOutput = true, 
-                        UseShellExecute = false, 
-                        CreateNoWindow = true 
-                    };
-
-                    using (Process proc = Process.Start(psi))
+                    if (proc != null)
                     {
-                        if (proc != null)
+                        var outTask = proc.StandardOutput.ReadToEndAsync();
+                        if (!proc.WaitForExit(3000))
                         {
-                            string output = proc.StandardOutput.ReadToEnd().Trim();
-                            proc.WaitForExit();
+                            try { proc.Kill(true); } catch { }
+                            throw new TimeoutException();
+                        }
+                        string output = outTask.Result.Trim();
 
-                            if (proc.ExitCode == 0 && !string.IsNullOrEmpty(output))
+                        if (proc.ExitCode == 0 && !string.IsNullOrEmpty(output))
+                        {
+                            var parts = output.Split(',');
+                            if (parts.Length >= 4)
                             {
-                                var parts = output.Split(',');
-                                if (parts.Length >= 4)
-                                {
-                                    string smiName = parts[0].Trim().Replace("NVIDIA GeForce ", "").Replace("NVIDIA ", "");
-                                    double.TryParse(parts[1].Trim(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out currentGpuLoadPct);
-                                    txtGpu = $"{smiName} | {parts[2].Trim()}W | {parts[3].Trim()}°C";
-                                    nvidiaSuccess = true;
-                                }
+                                string smiName = parts[0].Trim().Replace("NVIDIA GeForce ", "").Replace("NVIDIA ", "");
+                                double.TryParse(parts[1].Trim(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out currentGpuLoadPct);
+                                txtGpu = $"{smiName} | {parts[2].Trim()}W | {parts[3].Trim()}°C";
+                                nvidiaSuccess = true;
                             }
                         }
                     }
-
-                    if (!nvidiaSuccess) nvidiaSmiFailed = true;
                 }
-                catch { nvidiaSmiFailed = true; }
+
+                if (!nvidiaSuccess) nvidiaSmiFailed = true;
             }
+            catch { nvidiaSmiFailed = true; }
+        });
+    }
 
-            if (!nvidiaSuccess)
-            {
-                string fallbackGpu = GetMiningGpuName() ?? "Unknown GPU";
-                double amdLoad = GetAmdGpuUtilization();
+    if (nvidiaSuccess) return;
 
-                currentGpuLoadPct = amdLoad >= 0 ? amdLoad : 0;
-                txtGpu = fallbackGpu;
-            }
+    // 3) Fallback AMD / qualquer marca: contador "GPU Engine" do Windows + nome por WMI (1x, em cache)
+    double load = -1;
+    T("    GPU > GpuEngine counter", () => load = GetAmdGpuUtilization());
+    currentGpuLoadPct = load >= 0 ? load : 0;
 
-            LoadDiskInfo();
-            try
-            {
-                using (ManagementObjectSearcher searcher = new ManagementObjectSearcher("SELECT PercentIdleTime, DiskReadBytesPersec, DiskWriteBytesPersec FROM Win32_PerfFormattedData_PerfDisk_PhysicalDisk WHERE Name='_Total'"))
-                using (var collection = searcher.Get())
-                {
-                    foreach (ManagementObject obj in collection)
-                    {
-                        using (obj)
-                        {
-                            float idle = obj["PercentIdleTime"] != null ? Convert.ToSingle(obj["PercentIdleTime"]) : 100f;
-                            float util = Math.Clamp(100f - idle, 0f, 100f);
-                            currentDiskLoadPct = util;
+    if (cachedGpuName == null && (DateTime.Now - lastGpuNameTry).TotalSeconds > 30)
+    {
+        lastGpuNameTry = DateTime.Now;
+        T("    GPU > GetMiningGpuName", () => cachedGpuName = GetMiningGpuName());
+    }
+    txtGpu = cachedGpuName ?? "Unknown GPU";
+}
 
-                            float readB = obj["DiskReadBytesPersec"] != null ? Convert.ToSingle(obj["DiskReadBytesPersec"]) : 0;
-                            float writeB = obj["DiskWriteBytesPersec"] != null ? Convert.ToSingle(obj["DiskWriteBytesPersec"]) : 0;
+static PerformanceCounter perfDiskIdle, perfDiskRead, perfDiskWrite;
+static bool perfDiskPrimed, perfDiskFailed;
 
-                            string readStr = readB >= 1048576 ? $"{(readB / 1048576):F1} MB/s" : $"{(readB / 1024):F1} KB/s";
-                            string writeStr = writeB >= 1048576 ? $"{(writeB / 1048576):F1} MB/s" : $"{(writeB / 1024):F1} KB/s";
+static void HwDisk()
+{
+    try
+    {
+        if (perfDiskFailed) throw new InvalidOperationException();
 
-                            txtDisk = $"{hostDiskName} {GetDiskFreeSpaceStr()} | R: {readStr} W: {writeStr}";
-                            break;
-                        }
-                    }
-                }
-            }
-            catch
-            {
-                txtDisk = $"{hostDiskName} | {GetDiskFreeSpaceStr()}";
-                currentDiskLoadPct = 0;
-            }
+        if (perfDiskIdle == null)
+        {
+            perfDiskIdle  = new PerformanceCounter("PhysicalDisk", "% Idle Time", "_Total", true);
+            perfDiskRead  = new PerformanceCounter("PhysicalDisk", "Disk Read Bytes/sec", "_Total", true);
+            perfDiskWrite = new PerformanceCounter("PhysicalDisk", "Disk Write Bytes/sec", "_Total", true);
         }
+
+        float idle = perfDiskIdle.NextValue();
+        float readB = perfDiskRead.NextValue();
+        float writeB = perfDiskWrite.NextValue();
+
+        // a 1ª leitura de um contador sempre vem 0: só prepara, não exibe
+        if (!perfDiskPrimed)
+        {
+            perfDiskPrimed = true;
+            txtDisk = $"{hostDiskName} | {GetDiskFreeSpaceStr()}";
+            currentDiskLoadPct = 0;
+            return;
+        }
+
+        currentDiskLoadPct = Math.Clamp(100f - idle, 0f, 100f);
+
+        string readStr = readB >= 1048576 ? $"{(readB / 1048576):F1} MB/s" : $"{(readB / 1024):F1} KB/s";
+        string writeStr = writeB >= 1048576 ? $"{(writeB / 1048576):F1} MB/s" : $"{(writeB / 1024):F1} KB/s";
+
+        txtDisk = $"{hostDiskName} {GetDiskFreeSpaceStr()} | R: {readStr} W: {writeStr}";
+    }
+    catch
+    {
+        perfDiskFailed = true;   // não tenta de novo a cada ciclo
+        txtDisk = $"{hostDiskName} | {GetDiskFreeSpaceStr()}";
+        currentDiskLoadPct = 0;
+    }
+}
 
         static void AddLogToScreen(string line)
         {

@@ -1,0 +1,528 @@
+<!doctype html>
+<html class="no-js" lang="en">
+	<head>
+<!--
+     ┐ │┬─┐┬─┐┌─┐ ┌┐┐┬ ┐
+     ┌┼┘├─ │┬┘│ │ ││││ │
+     ┆ └┴─┘┆└┘┘─┘o┆└┘┆─┘
+ ┬─┐o┐ │┬─┐┬  ┌─┐┬─┐┬─┐┬─┐┬─┐
+ │─┘│┌┼┘├─ │  │ ┬│┬┘│─┤├─ ├─
+ ┆  ┆┆ └┴──┘─┘┆─┘┆└┈┘ ┆┆  ┆
+-->
+    <title>code.x-e.ro</title>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="the website of xero harrison">
+    <meta name="author" content="xero harrison">
+    <meta name="keywords" content="xero, xero harrison, harrison, nu, x-e.ro, whois.x-e.ro, blog.x-e.ro, code.x-e.ro, lab.x-e.ro, img.x-e.ro, etc.x-e.ro, feeds.x-e.ro, fontvir.us, fontvirus, font, fonts, git, portfolio, program, programming, code, coding, codes, codez, dev, develop, developer, qoob, open qoob, openqoob, framework, code, api, lab, laboratory, experiment, experiments, demo, netart, net art, unixporn, unix porn, unixp0rn, unixpr0n, images, photos, etc, random">
+    <meta name="theme-color" content="#BCBCBC">
+		<meta property="og:image" content="//code.x-e.ro/ui/img/xero-graff-alt4.png" />
+		<link rel="apple-touch-icon" sizes="180x180" href="https://x-e.ro/ui/ico/apple-touch-icon.png">
+		<link rel="icon" type="image/png" sizes="32x32" href="https://x-e.ro/ui/ico/favicon-32x32.png">
+		<link rel="icon" type="image/png" sizes="16x16" href="https://x-e.ro/ui/ico/favicon-16x16.png">
+		<link rel="manifest" href="https://x-e.ro/ui/ico/site.webmanifest">
+		<link rel="mask-icon" href="https://x-e.ro/ui/ico/safari-pinned-tab.svg" color="#7fa816">
+		<link rel="shortcut icon" href="https://x-e.ro/ui/ico/favicon.ico">
+		<meta name="msapplication-TileColor" content="#7fa816">
+		<meta name="msapplication-config" content="https://x-e.ro/ui/ico/browserconfig.xml">
+		<meta name="theme-color" content="#222222">
+    <link rel="stylesheet" type="text/css" href="//code.x-e.ro/ui/css/app.css?x0" />
+    <link rel="stylesheet" type="text/css" href="//code.x-e.ro/ui/css/fonts.css" />
+    <script src="//code.x-e.ro/ui/js/modernizr.js"></script>
+	</head>
+  <body class="code">
+    		<nav data-topbar>
+			<ul class="title-area">
+				<li class="name">
+					<a class="link" href="//code.x-e.ro/">x-e.ro</a>
+				</li>
+				<li class="toggle-topbar menu-icon"><a href="#"><span></span></a></li>
+			</ul>
+			<section class="top-bar-section">
+				<ul class="right">
+					<li ><a href="//whois.x-e.ro"><i class="fa fa-user"></i>whois</a></li>
+					<li ><a href="//blog.x-e.ro"><i class="fa fa-book"></i>blog</a></li>
+					<li class="active"><a href="//code.x-e.ro"><i class="fa fa-code"></i>code</a></li>
+					<li ><a href="https://www.youtube.com/xerostyle"><i class="fa fa-camera"></i>vids</a></li>
+					<li ><a href="//lab.x-e.ro"><i class="fa fa-flask"></i>lab</a></li>
+					<li ><a href="//fonts.xero.style"><i class="fa fa-font"></i>fonts</a></li>
+					<li ><a href="//etc.x-e.ro"><i class="fa fa-bolt"></i>etc</a></li>
+				</ul>
+			</section>
+		</nav>
+		<section class="git">
+			<article>
+				<header>
+					<h1>figlet fonts</h1><h4>my collection of figlet / toilet fonts</h4>
+					<img src="//code.x-e.ro/ui/img/code/figlet.png" alt="figlet fonts" />
+				</header>
+				<aside>
+					<section class="clone">
+						<div class="row collapse">
+							<label><i class="fa fa-download"></i>clone url</label>
+							<div class="small-10 columns">
+								<input type="text" value="https://git.x-e.ro/figlet-fonts.git" />
+							</div>
+							<div class="small-2 columns">
+								<span class="postfix"><i class="fa fa-git"></i></span>
+							</div>
+						</div>              
+					</section>
+					<section class="branches">
+						<div class="row collapse">
+							<label><i class="fa fa-code-fork"></i>branches</label>
+							<div class="small-12 columns">
+								<select class="redirect">
+									<option value="//code.x-e.ro/figlet-fonts/main" selected="selected">main</option><option value="//code.x-e.ro/figlet-fonts/master">master</option>
+								</select>
+							</div>
+						</div>                      
+					</section>
+					<section class="commits">
+						<div class="row collapse">
+							<label><i class="fa fa-list-alt"></i>commits</label>
+							<div class="small-6 columns">
+								<select class="redirect">
+									<option value="//code.x-e.ro/figlet-fonts/main/417429ef36ab039cbf192a4424c60aa23fc32de8" selected="selected">03/30/26 10:19am</option><option value="//code.x-e.ro/figlet-fonts/main/1a1d3f5380d264b1c0732f482f1c35ba56d9eadb">03/24/26 1:34pm</option><option value="//code.x-e.ro/figlet-fonts/main/5c250192890856486be8a85085e7915b1b655f3e">11/23/25 10:24am</option><option value="//code.x-e.ro/figlet-fonts/main/0f092e2b340b18b389381238f3c4726441534091">11/23/25 10:09am</option><option value="//code.x-e.ro/figlet-fonts/main/319bfe6d5c87fc40227d0ac8b30389614cb15cdf">11/23/25 10:09am</option><option value="//code.x-e.ro/figlet-fonts/main/8c3080c0065132345d8096da7e85c58aea3ede12">05/15/25 7:02pm</option><option value="//code.x-e.ro/figlet-fonts/main/8fc6db5e9e980153505c89edc9d7246633a26985">03/13/25 10:39pm</option><option value="//code.x-e.ro/figlet-fonts/main/268ed9638e4a634c02cfaf861ab02084b4902489">08/03/24 3:47am</option><option value="//code.x-e.ro/figlet-fonts/main/952c4c3cbbf2bd04913ee44841e95cde695de673">03/13/25 10:38pm</option><option value="//code.x-e.ro/figlet-fonts/main/963899cff579ca8d9412e58ae73846de735c63e8">02/10/25 12:40pm</option><option value="//code.x-e.ro/figlet-fonts/main/4c813d8513edc53588613ab78de7efca0c2e646d">03/13/25 10:37pm</option><option value="//code.x-e.ro/figlet-fonts/main/e702d1f4eb59be9e992b8efaf37bfcf3468afbde">03/07/25 6:59pm</option><option value="//code.x-e.ro/figlet-fonts/main/a6d2db1a3ee88bec3518214e851825fc4495ac84">07/11/24 1:13am</option><option value="//code.x-e.ro/figlet-fonts/main/e409bd60ea1612f53b9cd7345ce7f53f387092bd">02/29/24 11:25pm</option><option value="//code.x-e.ro/figlet-fonts/main/d3c5ccc7d37b3af85bb87ddcd5874723e9101b19">07/11/24 1:11am</option><option value="//code.x-e.ro/figlet-fonts/main/0c0697139d6db66878eee720ebf299bc3a605fd0">06/17/23 8:15am</option><option value="//code.x-e.ro/figlet-fonts/main/9aeea84f2920cc3a09f912862ec00e9731aacac9">02/21/23 8:23pm</option><option value="//code.x-e.ro/figlet-fonts/main/fb9fd8d2714fedea7594f00a546d80c0e541d624">10/17/22 10:43am</option><option value="//code.x-e.ro/figlet-fonts/main/dd0f72975d49ed41120a118e9e656ab1dc3644dc">03/01/19 4:15pm</option><option value="//code.x-e.ro/figlet-fonts/main/8bad9071bb417d8d6638160987ee270ab7342a0e">10/17/22 10:41am</option><option value="//code.x-e.ro/figlet-fonts/main/fbf3b68dd0fcd1e63c0f04d3c79eea2743bb377c">06/09/21 3:19am</option><option value="//code.x-e.ro/figlet-fonts/main/2f821cf9b4d20ab5f392f8b7627adbb4e8531831">05/18/20 1:32pm</option><option value="//code.x-e.ro/figlet-fonts/main/c74b1c5566ae1ec2f44d150e9d3880c1ed2ad112">05/09/20 2:26pm</option><option value="//code.x-e.ro/figlet-fonts/main/48ec2520ac5ea37a40bc68e1d965009072cc8e55">09/21/17 10:51am</option><option value="//code.x-e.ro/figlet-fonts/main/8958ea38d1322790a96b11fc8f0c0f93ac80a315">09/21/17 10:51am</option><option value="//code.x-e.ro/figlet-fonts/main/3401199116e26730cdbaa557318db25498cb97be">09/21/17 10:49am</option><option value="//code.x-e.ro/figlet-fonts/main/cabe5fedc65007f99118f299e75a6b08ce832d38">09/16/17 12:52pm</option><option value="//code.x-e.ro/figlet-fonts/main/db4ab21cf30e7286b92ff145455e0572ca40a573">09/15/17 11:11pm</option><option value="//code.x-e.ro/figlet-fonts/main/763a215ae1b107d407e949232016fc6ad6df6355">02/15/17 10:25pm</option><option value="//code.x-e.ro/figlet-fonts/main/4707d0751995ec9ab5346b337cb0912bfc38e960">02/14/17 7:58am</option><option value="//code.x-e.ro/figlet-fonts/main/3644835bf4603c775f2a7f66ac3a9ef54570d3a7">03/15/16 9:16pm</option><option value="//code.x-e.ro/figlet-fonts/main/ad9453e46a7d887f0c74bc2c885cf421ccefcaac">03/09/16 6:30pm</option><option value="//code.x-e.ro/figlet-fonts/main/967f1c1d67697a47c9142932cfc701931f7f0b48">03/04/16 3:46pm</option><option value="//code.x-e.ro/figlet-fonts/main/b486511647e634df7d80796fa54c3c3a147bc1a8">03/04/16 3:28pm</option><option value="//code.x-e.ro/figlet-fonts/main/606f086d610ea13ecddd07bfa0d6c247bea52bca">09/04/15 12:40pm</option><option value="//code.x-e.ro/figlet-fonts/main/01a9da3f1e061bd385158eaaaefae561e21a5247">09/04/15 12:34pm</option>
+								</select>
+							</div>
+							<div class="small-6 columns">
+								<a href="//code.x-e.ro/figlet-fonts/main/history" class="button expand"><i class="fa fa-list"></i>history</a>
+							</div>
+						</div>
+					</section>
+				</aside>
+			</article>
+		</section>
+		<section class="blob">
+			<article>
+				<section>
+					<h2 class="subtitle">halfiwi.flf</h2>
+					<br/>
+					<pre><code>flf2a$ 4 4 3 -1 3 0 1 0
+miniwi font using half blocks
+http://github.com/sshbio/miniwi
+version by jason.green.io
+   $@
+   $@
+   $@
+   $@@
+  █ !
+  █ !
+  ▄ !
+    !!
+█ █ &quot;
+    &quot;
+    &quot;
+    &quot;&quot;
+ ▄  @
+▀█▀ @
+▀█▀ @
+    @@
+ ▄  $
+██▀ $
+▄██ $
+ ▀  $$
+▄ ▄ %
+ ▄▀ %
+█ ▄ %
+    %%
+ ▄  &amp;
+▀▄▀ &amp;
+▀▄█ &amp;
+    &amp;&amp;
+  █ '
+    '
+    '
+    ''
+ ▄▀ (
+ █  (
+ █  (
+  ▀ ((
+ ▀▄ )
+  █ )
+  █ )
+ ▀  ))
+▄ ▄ *
+▄█▄ *
+▄▀▄ *
+    **
+    +
+▄█▄ +
+ ▀  +
+    ++
+    ,
+    ,
+ ▄  ,
+▀   ,,
+    -
+▄▄▄ -
+    -
+    --
+    .
+    .
+ ▄  .
+    ..
+  █ /
+ █  /
+▄▀  /
+▀   //
+▄▄▄ 0
+█▀█ 0
+███ 0
+    00
+ ▄  1
+▀█  1
+▄█▄ 1
+    11
+▄▄▄ 2
+▄▄█ 2
+█▄▄ 2
+    22
+▄▄▄ 3
+▄▄█ 3
+▄▄█ 3
+    33
+▄ ▄ 4
+█▄█ 4
+  █ 4
+    44
+▄▄▄ 5
+█▄▄ 5
+▄▄█ 5
+    55
+▄▄▄ 6
+█▄▄ 6
+█▄█ 6
+    66
+▄▄▄ 7
+  █ 7
+  █ 7
+    77
+▄▄▄ 8
+█▄█ 8
+█▄█ 8
+    88
+▄▄▄ 9
+█▄█ 9
+▄▄█ 9
+    99
+    :
+ ▀  :
+ ▄  :
+    ::
+    ;
+  ▄ ;
+  ▄ ;
+  ▀ ;;
+  ▄ @
+▄▀  @
+ ▀▄ @
+    @@
+    =
+▀▀▀ =
+▀▀▀ =
+    ==
+▄   @
+ ▀▄ @
+▄▀  @
+    @@
+▄▄▄ ?
+ ▄▀ ?
+ ▄  ?
+    ??
+▄▄  @
+▄ █ @
+▀▄▀ @
+    @@
+▄▄▄ A
+█ █ A
+█▀█ A
+    AA
+▄▄  B
+█▄▀ B
+█▄▀ B
+    BB
+▄▄▄ C
+█   C
+█▄▄ C
+    CC
+▄▄  D
+█ █ D
+█▄▀ D
+    DD
+▄▄▄ E
+█▄▄ E
+█▄▄ E
+    EE
+▄▄▄ F
+█▄▄ F
+█   F
+    FF
+▄▄▄ G
+█   G
+█▄█ G
+    GG
+▄ ▄ H
+█▄█ H
+█ █ H
+    HH
+▄▄▄ I
+ █  I
+▄█▄ I
+    II
+  ▄ J
+  █ J
+█▄█ J
+    JJ
+▄ ▄ K
+█▄▀ K
+█ █ K
+    KK
+▄   L
+█   L
+█▄▄ L
+    LL
+▄▄▄ M
+███ M
+█ █ M
+    MM
+▄ ▄ N
+███ N
+█▀█ N
+    NN
+▄▄▄ O
+█ █ O
+█▄█ O
+    OO
+▄▄▄ P
+█▄█ P
+█   P
+    PP
+▄▄▄ Q
+█ █ Q
+███ Q
+  ▀ QQ
+▄▄▄ R
+█▄▀ R
+█ █ R
+    RR
+▄▄▄ S
+▀▄  S
+▄▄█ S
+    SS
+▄▄▄ T
+ █  T
+ █  T
+    TT
+▄ ▄ U
+█ █ U
+█▄█ U
+    UU
+▄ ▄ V
+█ █ V
+▀▄▀ V
+    VV
+▄ ▄ W
+█▄█ W
+███ W
+    WW
+▄ ▄ X
+▀▄▀ X
+█ █ X
+    XX
+▄ ▄ Y
+█ █ Y
+ █  Y
+    YY
+▄▄▄ Z
+ ▄▀ Z
+█▄▄ Z
+    ZZ
+ █▀ [
+ █  [
+ █  [
+ ▀▀ [[
+█   /
+ █  /
+ ▀▄ /
+  ▀ //
+▀█  ]
+ █  ]
+ █  ]
+▀▀  ]]
+ ▄  @
+▀ ▀ @
+    @
+    @@
+    _
+    _
+    _
+▄▄▄ __
+▀▄  `
+  ▀ `
+    `
+    ``
+    a
+▀▀█ a
+███ a
+    aa
+█   b
+█▀█ b
+█▄█ b
+    bb
+    c
+█▀▀ c
+█▄▄ c
+    cc
+  █ d
+█▀█ d
+█▄█ d
+    dd
+    e
+███ e
+█▄▄ e
+    ee
+ █▀ f
+▀█▀ f
+ █  f
+    ff
+    g
+█▀█ g
+█▄█ g
+▄▄█ gg
+█   h
+█▀█ h
+█ █ h
+    hh
+ ▀  i
+ █  i
+ █  i
+    ii
+ ▀  i
+ █  i
+ █  i
+▄█  ii
+█   k
+█▄▀ k
+█▀▄ k
+    kk
+ █  l
+ █  l
+ █▄ l
+    ll
+    m
+███ m
+█ █ m
+    mm
+    n
+█▀█ n
+█ █ n
+    nn
+    o
+█▀█ o
+█▄█ o
+    oo
+    p
+█▀█ p
+█▄█ p
+█   pp
+    q
+█▀█ q
+█▄█ q
+  █ qq
+    r
+█▀▀ r
+█   r
+    rr
+    s
+█▀▀ s
+▄▄█ s
+    ss
+ ▄  t
+▀█▀ t
+ █▄ t
+    tt
+    u
+█ █ u
+█▄█ u
+    uu
+    v
+█ █ v
+▀▄▀ v
+    vv
+    v
+█▄█ v
+███ v
+    vv
+    x
+▀▄▀ x
+▄▀▄ x
+    xx
+    u
+█ █ u
+█▄█ u
+▄▄█ uu
+    z
+▀▀█ z
+█▄▄ z
+    zz
+ █▀ {
+▄▀  {
+ █  {
+ ▀▀ {{
+  █ |
+  █ |
+  █ |
+  ▀ ||
+▀█  }
+ ▀▄ }
+ █  }
+▀▀  }}
+    ~
+▄▄  ~
+ ▀▀ ~
+    ~~
+</code></pre>
+				</section>
+			</article>
+		</section>
+		<section class="download">
+			<article>
+				<section>
+					<h2><i class="fa fa-file-zip-o"></i>Download</h2>
+					<a href="//code.x-e.ro/figlet-fonts/main/417429ef36ab039cbf192a4424c60aa23fc32de8/blob/2e000eca1b002cf191e7b4605b09c7673fb4b4df/raw">raw</a>
+					<a href="//code.x-e.ro/figlet-fonts/main/417429ef36ab039cbf192a4424c60aa23fc32de8/blob/2e000eca1b002cf191e7b4605b09c7673fb4b4df/zip">zip</a>
+					<a href="//code.x-e.ro/figlet-fonts/main/417429ef36ab039cbf192a4424c60aa23fc32de8/blob/2e000eca1b002cf191e7b4605b09c7673fb4b4df/tar">tar</a>
+				</section>
+			</article>
+		</section>
+
+    <footer>
+      <section>
+        <section>
+          <aside class="copyright">
+            <a class="cc" href="http://creativecommons.org/licenses/by-sa/3.0/" title="creative commons - attribution-shareAlike 3.0 unported"><span class="fa-stack"><i class="fa fa-circle fa-stack-1x"></i><i class="fa fa-creative-commons fa-stack-1x"></i></span></a> &nbsp;2026&nbsp; <a href="http://x-e.ro">xero harrison</a>
+          </aside>
+          <img src="//code.x-e.ro/ui/img/metroid-larva.gif" id="metroid-larva" alt="metroid-larva" />
+          <img src="//code.x-e.ro/ui/img/metroid.gif" id="metroid" alt="metroid" />
+          <aside class="meta">
+            <a href="#" title="view the source with git"><i class="fa fa-git"></i></a>
+            <a href="https://validator.w3.org/nu/?doc=http%3A%2F%2Fcode.x-e.ro" title="html5 valid"><i class="fa fa-html5"></i></a>
+            <a href="http://jigsaw.w3.org/css-validator/" title="css3 valid"><i class="fa fa-css3"></i></a>
+            <a href="http://feeds.x-e.ro" title="rss and atom feeds"><i class="fa fa-rss"></i></a>
+          </aside>
+        </section>
+      </section>
+    </footer>
+    <script src="//code.x-e.ro/ui/js/libs.min.js"></script>
+    <script src="//code.x-e.ro/ui/js/app.min.js"></script>
+  </body>
+</html>
+<!--
+  .___.
+ /  @  \
+ \ @ @ /
+  {'^'}
+-->

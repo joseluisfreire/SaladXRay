@@ -28,7 +28,9 @@ namespace SaladXRayPanel
         public static string WslDiskSize = "Computing...";
         public static string VNetStats = "Tx: 0 KB/s | Rx: 0 KB/s";
         public static string VNetTxStr = "Tx: 0 KB/s";
-        public static string VNetRxStr = "Rx: 0 KB/s";        public static double WslRamMB = 0.0;
+        public static string VNetRxStr = "Rx: 0 KB/s";
+        public static double CurrentVmUpKbps = 0;
+		public static double WslRamMB = 0.0;
         public static double WslCpuUsage = 0.0; // soma normalizada (vmmem% + wsl%) / núcleos
         public static string WorkTime = "Computing...";
 
@@ -339,6 +341,7 @@ namespace SaladXRayPanel
 						
                         CurrentVmDownKbps = (vmRxDiff / diff) / 1024.0;
                         double txKbps = (vmTxDiff / diff) / 1024.0;
+						CurrentVmUpKbps = txKbps;
 
                         string rxStr = CurrentVmDownKbps >= 1024
                             ? $"[bold green]{CurrentVmDownKbps / 1024.0:F2} MB/s[/]"

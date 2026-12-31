@@ -130,14 +130,20 @@ namespace SaladXRayPanel
         public List<string> VariantNames { get; set; }
     }
 
-    public class EarningRatesData
-    {
-        [JsonPropertyName("avgEarningRate")]
-        public double AvgEarningRate { get; set; }
+	public class EarningRatesData
+	{
+		[JsonPropertyName("avgEarningRate")]
+		public double AvgEarningRate { get; set; }
 
-        [JsonPropertyName("maxEarningRate")]
-        public double MaxEarningRate { get; set; }
-    }
+		[JsonPropertyName("maxEarningRate")]
+		public double MaxEarningRate { get; set; }
+
+		[JsonPropertyName("minEarningRate")]
+		public double MinEarningRate { get; set; }
+
+		[JsonPropertyName("top25PctEarningRate")]
+		public double Top25PctEarningRate { get; set; }
+	}
 
     public class RecommendedSpecsData
     {
