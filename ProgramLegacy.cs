@@ -489,7 +489,7 @@ namespace SaladXRayPanel
                 }
                 else
                 {
-                    isLegacyEmojiMode = true;
+                    isLegacyEmojiMode = !Bootstrap.HasWt;   // Windows 10: adapta só se não houver wt.exe
                 }
 
                 string displayVersion = key?.GetValue("DisplayVersion")?.ToString() ?? "";
@@ -1154,6 +1154,11 @@ if (matchProgress.Success)
 			catch { cachedDrive = null; return (0, 0); }
 		}
 
+        internal static string RamType
+        {
+            get { LoadRamModuleInfo(); return ramExtraInfo?.Split('|')[0].Trim() ?? "DDR?"; }
+        }
+
         static void LoadRamModuleInfo()
         {
             if (ramInfoLoaded) return;
@@ -1206,13 +1211,34 @@ if (matchProgress.Success)
             ramInfoLoaded = true;
         }
 
+        static string hostDiskModel;
+        internal static string HostDiskModel
+        {
+            get { LoadDiskInfo(); return hostDiskModel; }
+        }
+
         static void LoadDiskInfo()
         {
             if (isDiskInfoLoaded) return;
 
             try
             {
-                using (var searcher = new ManagementObjectSearcher(@"root\Microsoft\Windows\Storage", "SELECT MediaType, BusType, Size FROM MSFT_PhysicalDisk"))
+                                char winLetter = char.ToUpperInvariant(Environment.SystemDirectory[0]);
+                int diskNo = -1;
+                using (var ps = new ManagementObjectSearcher(@"root\Microsoft\Windows\Storage", "SELECT DriveLetter, DiskNumber FROM MSFT_Partition"))
+                using (var parts = ps.Get())
+                {
+                    foreach (ManagementObject part in parts)
+                    {
+                        using (part)
+                        {
+                            if (char.ToUpperInvariant(Convert.ToChar(part["DriveLetter"] ?? '\0')) == winLetter)
+                                diskNo = Convert.ToInt32(part["DiskNumber"]);
+                        }
+                    }
+                }
+
+                using (var searcher = new ManagementObjectSearcher(@"root\Microsoft\Windows\Storage", $"SELECT FriendlyName, MediaType, BusType, Size FROM MSFT_PhysicalDisk WHERE DeviceId='{diskNo}'"))
                 using (var collection = searcher.Get())
                 {
                     foreach (ManagementObject obj in collection)
@@ -1230,6 +1256,7 @@ if (matchProgress.Success)
                             string bType = busType == 17 ? "NVMe" : busType == 11 ? "SATA" : busType == 7 ? "USB" : "";
 
                             hostDiskName = $"{bType} {mType} [[{sizeStr}]]".Trim();
+                            hostDiskModel = obj["FriendlyName"]?.ToString()?.Trim();
                             isDiskInfoLoaded = true;
                             return;
                         }
@@ -1238,33 +1265,8 @@ if (matchProgress.Success)
             }
             catch { }
 
-            try
-            {
-                using (var searcher = new ManagementObjectSearcher("SELECT Model, Size FROM Win32_DiskDrive"))
-                using (var collection = searcher.Get())
-                {
-                    foreach (ManagementObject obj in collection)
-                    {
-                        using (obj)
-                        {
-                            ulong sizeBytes = Convert.ToUInt64(obj["Size"] ?? 0);
-                            double sizeGb = sizeBytes / 1073741824.0;
-                            string sizeStr = sizeGb >= 1000 ? $"{(sizeGb / 1024.0):F1} TB" : $"{Math.Round(sizeGb)} GB";
+            isDiskInfoLoaded = true;
 
-                            string model = obj["Model"]?.ToString() ?? "";
-                            string baseName = "Disk Drive";
-
-                            if (model.IndexOf("NVMe", StringComparison.OrdinalIgnoreCase) >= 0) baseName = "NVMe SSD";
-                            else if (model.IndexOf("SSD", StringComparison.OrdinalIgnoreCase) >= 0) baseName = "SATA SSD";
-
-                            hostDiskName = $"{baseName} [[{sizeStr}]]";
-                            isDiskInfoLoaded = true;
-                            return;
-                        }
-                    }
-                }
-            }
-            catch { isDiskInfoLoaded = true; }
         }
 
 			static DateTime lastAmdInstanceCheck = DateTime.MinValue;

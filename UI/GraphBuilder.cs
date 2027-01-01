@@ -758,7 +758,7 @@ private static DateTime Floor5(DateTime t) =>
     new DateTime(t.Year, t.Month, t.Day, t.Hour, t.Minute - t.Minute % 5, 0);
 
 private static (string Gpu, string Cpu, string Other) PowerColors() =>
-    ColorMode == 3 ? ("white", "grey70", "grey35") : ("#FB923C", "deepskyblue1", "white");
+ColorMode == 3 ? ("white", "grey70", "grey35") : ("#FB923C", "deepskyblue1", "#6B7280");
 
 static double _lastProfit;
 
@@ -846,7 +846,7 @@ public static Panel BuildPowerPanel(XRayData data)
     // 5 + 5 + 5 = 15 linhas = painel central (gráfico 11 + padding 2 + bordas 2)
 	var left = new Rows(
 		FigBox(EtaLabel(eta) + " [[η]]", F0(eta * 100) + "%", TintColor(0)),
-		FigBox("CALIBRATION", "OFF", Color.Grey),      // etapa 2 troca este valor
+		FigBox("CALIBRATION", "OFF", new Color(0x3F, 0x46, 0x52)),      // etapa 2 troca este valor
 		OtherBox(data, other));
 
     var colCoral = ColorMode == 3 ? Color.White : new Color(0xFB, 0x92, 0x3C);
@@ -869,12 +869,15 @@ var pepe = SaladXRayPanel.Pepe.Build(SaladXRayPanel.Pepe.Resolve(
 
     // o CPU TEMP começa em LEFT_COL_W + 58 (card GPU) + LEFT_COL_W
     const int CENTER_W = 58 + LEFT_COL_W;   // vaga fixa do gráfico: o Pepe não anda
-    const int PEPE_W = 41;                  // igual ao PANEL_W do Pepe.cs
+    bool love = SaladXRayPanel.MenuBar.PepeOn && _lastProfit > 0 &&
+        (SaladXRayPanel.Program.GpuWorkloadActive || SaladXRayPanel.Program.CpuWorkloadActive);
+    int PEPE_W = love ? 36 : 41;            // 5 colunas a menos para aproximar o coração
 
     var grid = new SaladXRayPanel.PriorityRow(
         new SaladXRayPanel.PriorityRow.Col(left,   LEFT_COL_W,  0),
         new SaladXRayPanel.PriorityRow.Col(center, CENTER_W,    0),
-        new SaladXRayPanel.PriorityRow.Col(SaladXRayPanel.MenuBar.PepeOn ? pepe : new Text(""), PEPE_W, 2),
+                new SaladXRayPanel.PriorityRow.Col(SaladXRayPanel.MenuBar.PepeOn ? pepe : new Text(""), PEPE_W, 2),
+        new SaladXRayPanel.PriorityRow.Col(love ? SaladXRayPanel.PepeLove.Build() : new Text(""), SaladXRayPanel.PepeLove.WIDTH, 3),
         new SaladXRayPanel.PriorityRow.Col(new Text(""), 0,    99, flex: true),
         new SaladXRayPanel.PriorityRow.Col(right,  PULSE_COL_W, 1));
 
@@ -1073,10 +1076,10 @@ static Panel OtherBox(XRayData data, double otherWithEta)
 {
     string value = OtherEditing ? _otherBuf + "_" : F0(otherWithEta) + " W";
 	string mode = data.OtherAuto ? "AUTO" : "MAN";
-	string title = OtherEditing ? "[orange1]OTHER (0=AUTO)[/]" : $"[paleturquoise1]OTHER {mode} [[O]][/]";
+	string title = OtherEditing ? "[orange1]OTHER (0=AUTO)[/]" : $"[paleturquoise1][[O]]THER {mode}[/]";
 
     return new Panel(new FigletText(BoxFont, value)
-            .Color(OtherEditing ? Color.Orange1 : ColorMode == 3 ? TintColor(0) : Color.White).Centered())
+            .Color(OtherEditing ? Color.Orange1 : ColorMode == 3 ? TintColor(0) : new Color(0x6B, 0x72, 0x80)).Centered())
     {
         Header = new PanelHeader(title, Justify.Center),
         Border = BoxBorder.Square,

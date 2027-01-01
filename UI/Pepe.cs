@@ -22,6 +22,43 @@ public static class Pepe
     private const int IMG_H = 24;
     private const int PANEL_W = 41;
 
+    // fallback: fundo padrão do Windows Terminal (Campbell)
+    private static SixLabors.ImageSharp.Color _bg = SixLabors.ImageSharp.Color.ParseHex("0C0C0C");
+
+    // roda antes do Main, sem disputar teclas com o loop de input
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void DetectBackground()
+    {
+        try
+        {
+            if (Environment.GetEnvironmentVariable("WT_SESSION") == null ||
+                Console.IsInputRedirected || Console.IsOutputRedirected) return;
+
+            Console.Write("\u001b]11;?\u0007");   // OSC 11: qual é a cor de fundo?
+
+            var reply = new System.Text.StringBuilder();
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+
+            while (timer.ElapsedMilliseconds < 200)
+            {
+                if (!Console.KeyAvailable) { System.Threading.Thread.Sleep(5); continue; }
+                reply.Append(Console.ReadKey(true).KeyChar);
+
+                var m = System.Text.RegularExpressions.Regex.Match(reply.ToString(),
+                    @"rgb:([0-9a-fA-F]{2})[0-9a-fA-F]*/([0-9a-fA-F]{2})[0-9a-fA-F]*/([0-9a-fA-F]{2})[0-9a-fA-F]*(\u0007|\u001b\\)");
+                if (!m.Success) continue;
+
+                _bg = SixLabors.ImageSharp.Color.FromRgb(
+                    Convert.ToByte(m.Groups[1].Value, 16),
+                    Convert.ToByte(m.Groups[2].Value, 16),
+                    Convert.ToByte(m.Groups[3].Value, 16));
+                return;
+            }
+        }
+        catch { }   // sem resposta: fica o fallback
+    }
+
+
     private static readonly Dictionary<PepeState, (string File, string Title, Color Color)> Map = new()
     {
         [PepeState.NoWorkload]  = ("feelsbad.png",  "FEELS BAD",  Color.DeepSkyBlue1),
@@ -60,7 +97,7 @@ public static class Pepe
 					Sampler = KnownResamplers.Bicubic
 				})
 				.Opacity(0.55f)
-				.BackgroundColor(SixLabors.ImageSharp.Color.ParseHex("1E1E1E")));
+				.BackgroundColor(_bg));
 
                 img.MaxWidth = IMG_W;
                 img.Resampler = KnownResamplers.Bicubic;

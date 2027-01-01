@@ -14,6 +14,8 @@ namespace SaladXRayPanel
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "Microsoft", "WindowsApps", "wt.exe");
 
+        internal static bool HasWt => File.Exists(WtPath);
+
         static string PawnLib => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
             "PawnIO", "PawnIOLib.dll");

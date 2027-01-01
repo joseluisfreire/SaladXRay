@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using SaladXRayPanel.Models;
@@ -13,6 +14,7 @@ namespace SaladXRayPanel
         public double PowerFixedWatts { get; set; } = 40.0;
         public bool SkipWtPrompt { get; set; }
         public bool SkipPawnIoPrompt { get; set; }
+        public Dictionary<string, int[]> Zoom { get; set; } = new();
     }
 
     static class Config

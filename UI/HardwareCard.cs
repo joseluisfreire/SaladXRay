@@ -530,6 +530,7 @@ static IRenderable BuildCardsRow(HardwareService hw, SaladXRayPanel.Models.XRayD
 		
 		static IRenderable BuildGpuBoardCard(HardwareService hw)
 		{
+			_ = GpuBoardArt.AnimOn;   // marca o início e o fim do workload
 			IRenderable fig = new ClipLines(
 				new FigletText(LabelFont, Short(hw.GpuName)).Color(GpuBrandColor(hw)), 3);
 
@@ -770,7 +771,12 @@ static IRenderable BuildCardsRow(HardwareService hw, SaladXRayPanel.Models.XRayD
 
 		static float? RamPct(HardwareService hw) => hw.RamLoad ?? PctOf(hw.RamUsedGb, hw.RamTotalGb);
 
-		static StorageInfo Disk0(HardwareService hw) => hw.Storages.Count > 0 ? hw.Storages[0] : null;
+		static StorageInfo Disk0(HardwareService hw)
+		{
+			string model = SaladXRayPanel.Program.HostDiskModel;
+			var found = hw.Storages.Where(s => string.Equals(s.Name?.Trim(), model, StringComparison.OrdinalIgnoreCase)).ToList();
+			return found.Count == 1 ? found[0] : null;   // sem certeza: não mostra dados de outro disco
+		}
 
 		// linha de 1 row que nunca quebra: desenha em 'natural' colunas e corta pela direita
 		static IRenderable L1(IRenderable r, int natural) => new ClipBox(r, natural, 1);
@@ -837,8 +843,9 @@ static IRenderable BuildCardsRow(HardwareService hw, SaladXRayPanel.Models.XRayD
 			int f1 = Full(ramPct);
 			string rTxt = PctTxt(ramPct);
 
+			string ddr = SaladXRayPanel.Program.RamType;
 			string l1 = B("╭" + H(A) + "╮")
-					  + RSlot(" DDR5", $" [bold {hex}]DDR5[/]",
+					  + RSlot(" " + ddr, $" [bold {hex}]{ddr}[/]",
 							  rTxt, $"[bold {PctCol(ramPct)}]{rTxt}[/]", W - A);
 			string l2 = B("│") + Seg(0, A, f1) + B("╰" + H(W - A - 1) + "╮");
 			string l3 = B("╰" + H(C - 1) + "╮") + Seg(C, Bn, f1, BAR_CH, "▘") + B("│");
@@ -1049,31 +1056,41 @@ static IRenderable BuildCardsRow(HardwareService hw, SaladXRayPanel.Models.XRayD
 		adapterName = new string(adapterName.Where(ch => !char.IsControl(ch)).ToArray());
 		string adapterShort = Cut(adapterName, Math.Max(1, b - 2));
 
-		// Linha 1: em branco (mantém as 10 linhas do card)
-		string r1 = Sp(n);
+		// Linha 1: definida abaixo (topo do clipe)
+		string r1;
 
 		// Linhas 2 e 3: trava superior do conector RJ45
 		int tw = Math.Clamp(c / 2, 8, Math.Max(8, c - 6));
 		if ((c - tw) % 2 != 0) tw--; // garante simetria perfeita
+		tw -= 2;                     // clipe 1 coluna mais estreito de cada lado
+
 		int lm = Math.Max(2, (c - tw) / 2);
 		int rm = c - lm - tw;
 
-		string r2 = Box(Sp(lm) + W("╭" + H(tw - 2) + "╮") + Sp(rm));
-		string r3 = Box(W("╭" + H(lm - 1) + "╯") + Sp(tw - 2) + W("╰" + H(rm - 1) + "╮"));
+		r1 = Box(Sp(lm) + W("╭" + H(tw - 2) + "╮") + Sp(rm));
+		string r2 = Box(Sp(lm - 2) + W("╭─┤╭" + H(tw - 4) + "╮├─╮") + Sp(rm - 2));
+		string r3 = Box(W("╭" + H(lm - 3) + "╯ ╰╯") + Sp(tw - 4) + W("╰╯ ╰" + H(rm - 3) + "╮"));
 
 		// Linha 4: nome do adaptador, logo abaixo da dobra do conector
-		string r4 = Box(W("│") + Ctr(b,
-			(adapterShort, hw.NetAdapter != null ? hex : "#475569")) + W("│"));
+		var sgs = SaladXRayPanel.Program.SgsNow;
 
 		// Linha 5: % de utilização
 		string pctTxt = hw.NetUtil.HasValue
 			? Math.Clamp(hw.NetUtil.Value, 0f, 100f).ToString("0", CI) + "%"
 			: "--%";
+		
+		string r4 = Box(W("│") + Ctr(b,
+			(sgs.Online ? sgs.Node ?? "--" : "SGS OFFLINE", sgs.Online ? "bold white" : "#475569"),
+			(sgs.Online ? "  " + sgs.Speed : "", "grey70")) + W("│"));
+
+		// Linha 5: nome do nó SGS
 		string r5 = Box(W("│") + Ctr(b,
-			(pctTxt, "bold " + NdHex(LoadColor(hw.NetUtil)))) + W("│"));
+			(sgs.Online ? sgs.RemoteIp ?? "--" : "", "grey70")) + W("│"));
 
 		// Linha 6: corpo interno do conector esticado
-		string r6 = Box(W("│") + Sp(b) + W("│"));
+		string r6 = Box(W("│") + Ctr(b,
+			(Cut(adapterName, Math.Max(1, b - pctTxt.Length - 2)), hw.NetAdapter != null ? hex : "#475569"),
+			("  " + pctTxt, "bold " + NdHex(LoadColor(hw.NetUtil)))) + W("│"));
 
 		// Linha 7: barra de utilização LHM dourada no lugar dos 8 pinos do RJ45
 		float? utilFrac = hw.NetUtil.HasValue ? Math.Clamp(hw.NetUtil.Value / 100f, 0f, 1f) : (float?)null;
@@ -1347,7 +1364,7 @@ public static IRenderable BuildRightSide(HardwareService hw, int gap = 2, bool l
 
         static IRenderable BuildBoardRow(HardwareService hw)
         {
-            var d = hw.Storages.Count > 0 ? hw.Storages[0] : null;
+            var d = Disk0(hw);
             float? used = d?.UsedPct;
             float? free = used.HasValue ? 100f - used.Value : (float?)null;
             Color diskC = used.HasValue && used.Value >= 90 ? Color.Red
@@ -1505,13 +1522,20 @@ sealed class GpuBoardArt : IRenderable
 		static readonly double[] _angle = new double[3];
 		static long _lastTs = System.Diagnostics.Stopwatch.GetTimestamp();
 
-		static bool _animOn = true;
+		static bool _animManual;              // M: ligada sem prazo (não é gravada)
+		static DateTime? _autoStart;          // início da janela automática
 		public static bool AnimOn
 		{
-			get => _animOn;
+			get
+			{
+				if (!Program.GpuWorkloadActive) { _autoStart = null; return _animManual; }
+				return _animManual || _autoStart == null || (DateTime.UtcNow - _autoStart.Value).TotalSeconds < 10;
+			}
 			set
 			{
-				_animOn = value;
+				_animManual = value;
+				if (!value) _autoStart = DateTime.MinValue;   // desligou: fica off neste workload
+
 				_lastTs = System.Diagnostics.Stopwatch.GetTimestamp();   // sem salto de tempo ao religar
 				_lastFrame = DateTime.UtcNow;                            // NeedsFrame volta a pedir quadros
 			}
@@ -1582,6 +1606,7 @@ sealed class GpuBoardArt : IRenderable
             static bool Ink((string ch, Style st) c) => !string.IsNullOrWhiteSpace(c.ch);
 
             Live = _active;
+            if (_active && _fan > 0) _autoStart ??= DateTime.UtcNow;   // carga + fan girando: começam os 10 s
 
 			{
 				Tick(_fan.HasValue ? Math.Clamp((double)_fan.Value, 0, 100) : 0);

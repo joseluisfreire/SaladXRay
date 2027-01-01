@@ -373,13 +373,13 @@ string foundLog = GetMostRecentLogFile(logsFolder);
 										var key = Console.ReadKey(true);   // <- precisa existir, ANTES do bloco novo
 
 										bool typing = GraphBuilder.KwhEditing || GraphBuilder.OtherEditing || GraphBuilder.EtaMenuOpen;
-if (!typing && !GraphBuilder.HelpOpen && MenuBar.HandleKey(key, CurrentMenu()))
-{
-    ctx.UpdateTarget(GetCurrentScreen(logFile));
-    continue;
-}
+											if (!typing && !GraphBuilder.HelpOpen && MenuBar.HandleKey(key, CurrentMenu()))
+											{
+												ctx.UpdateTarget(GetCurrentScreen(logFile));
+												continue;
+											}
 
-if ((InW4() && SaladXRay.Rendering.GraphBuilder.HandleHelpKey(key)) ||
+											if ((InW4() && SaladXRay.Rendering.GraphBuilder.HandleHelpKey(key)) ||
 											(InW4() && SaladXRay.Rendering.GraphBuilder.HandleEtaKey(key, xrayGraphData)) ||
 											SaladXRay.Rendering.GraphBuilder.HandleOtherKey(key, xrayGraphData) ||
 											(InW4() && SaladXRay.Rendering.GraphBuilder.HandleKwhKey(key, xrayGraphData)))
@@ -410,14 +410,9 @@ if ((InW4() && SaladXRay.Rendering.GraphBuilder.HandleHelpKey(key)) ||
 											HardwareCard.ToggleGpuDemand();
 											ctx.UpdateTarget(GetCurrentScreen(logFile));
 										}
-else if (key.Key == ConsoleKey.P && (InW4() || showLScreen || WalletScreenIndex == 3))
-{
-    GraphBuilder.TogglePred();
-    ctx.UpdateTarget(GetCurrentScreen(logFile));
-}
-										else if (key.Key == ConsoleKey.H)
+										else if (key.Key == ConsoleKey.P && (InW4() || showLScreen || WalletScreenIndex == 3))
 										{
-											showHelpScreen = !showHelpScreen;
+											GraphBuilder.TogglePred();
 											ctx.UpdateTarget(GetCurrentScreen(logFile));
 										}
 										else if (key.Key == ConsoleKey.M)
@@ -483,9 +478,9 @@ else if (key.Key == ConsoleKey.P && (InW4() || showLScreen || WalletScreenIndex 
 											else SaladXRayPanel.EventLog.ClearCurrent();
 											ctx.UpdateTarget(GetCurrentScreen(logFile));
 										}
-										else if (key.Key == ConsoleKey.W)
+										else if (key.Key == ConsoleKey.W && !InW4())
 										{
-											WalletScreenIndex = (WalletScreenIndex + 1) % 5;
+											WalletScreenIndex = (WalletScreenIndex + 1) % 4;
 											ctx.UpdateTarget(GetCurrentScreen(logFile));
 										}
 										else if (key.Key == ConsoleKey.G)
@@ -496,11 +491,13 @@ else if (key.Key == ConsoleKey.P && (InW4() || showLScreen || WalletScreenIndex 
 										}
 										else if (key.Key == ConsoleKey.L)
 										{
-											showLScreen = !showLScreen;
-											if (showLScreen) showGraphScreen = false;
+											if (showLScreen) { showLScreen = false; WalletScreenIndex = W4_INDEX; }   // L -> L2
+											else if (InW4()) WalletScreenIndex = 0;                                   // L2 -> legacy
+											else showLScreen = true;                                                  // legacy -> L
+											showGraphScreen = false;
 											ctx.UpdateTarget(GetCurrentScreen(logFile));
 										}
-										else if (key.Key == ConsoleKey.F5 && showLScreen)
+										else if (key.Key == ConsoleKey.F5 && (showLScreen || WalletScreenIndex == 3))
 										{
 											GraphBuilder.ShowLast5 = !GraphBuilder.ShowLast5;
 											ctx.UpdateTarget(GetCurrentScreen(logFile));
@@ -520,7 +517,7 @@ else if (key.Key == ConsoleKey.P && (InW4() || showLScreen || WalletScreenIndex 
 											hwSvc.FanAuto();
 											ctx.UpdateTarget(GetCurrentScreen(logFile));
 										}
-										else if (key.Key == ConsoleKey.V && InW4())
+										else if (key.Key == ConsoleKey.F5 && InW4())
 										{
 											GraphBuilder.W4SideMode = (GraphBuilder.W4SideMode + 1) % 4;
 											ctx.UpdateTarget(GetCurrentScreen(logFile));

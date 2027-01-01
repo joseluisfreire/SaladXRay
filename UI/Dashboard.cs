@@ -34,6 +34,10 @@ namespace SaladXRayPanel
 		const int UPTIME_PANEL_WIDTH = 23;
 		const int PULSE_SIDE_TOTAL_OFFSET = 28; // 30 (painel PULSES) + 3 (gutter do Grid externo)
 
+		// colunas a mais que o Last5 ocupa em relação ao pulse (25)
+		static int SideExtra => WalletScreenIndex == 3 && SaladXRay.Rendering.GraphBuilder.ShowLast5
+			? WorkloadTracker.LAST5_W - 25 : 0;
+
 		static bool isLegacyEmojiMode = false;
 
 		// Regex que captura emojis Unicode e símbolos gráficos (com suporte a variation selectors como \uFE0F)
@@ -218,7 +222,7 @@ namespace SaladXRayPanel
                 }));
             }
 
-			int vmAvailableWidth = AnsiConsole.Profile.Width - (WalletScreenIndex == 3 ? PULSE_SIDE_TOTAL_OFFSET : 0);
+			int vmAvailableWidth = AnsiConsole.Profile.Width - (WalletScreenIndex == 3 ? PULSE_SIDE_TOTAL_OFFSET : 0) - SideExtra;
 			grid.AddRow(CreateVmHardwarePanel(vmAvailableWidth));
 
 			string heart = MatrixHeart();
@@ -254,7 +258,7 @@ namespace SaladXRayPanel
             }));
 
             // PAINEL HARDWARE (HOST)
-			int hwAvailableWidth = AnsiConsole.Profile.Width - (WalletScreenIndex == 3 ? PULSE_SIDE_TOTAL_OFFSET : 0);
+			int hwAvailableWidth = AnsiConsole.Profile.Width - (WalletScreenIndex == 3 ? PULSE_SIDE_TOTAL_OFFSET : 0) - SideExtra;
 
             grid.AddRow(CreateHardwarePanel(hwAvailableWidth));
 
@@ -311,7 +315,7 @@ namespace SaladXRayPanel
             recentLogs.RemoveAll(x => x.IsError && (DateTime.Now - x.Timestamp).TotalSeconds > 60);
 
             var logsArray = recentLogs.Select(x => x.FormattedText).ToArray();
-            int sideOffset = (WalletScreenIndex == 3 ? 25 : 0);
+            int sideOffset = (WalletScreenIndex == 3 ? 25 : 0) + SideExtra;
             int logMaxWidth = Math.Max(20, AnsiConsole.Profile.Width - sideOffset - 8);
 
             var logsBlock = new Markup(
@@ -361,11 +365,12 @@ namespace SaladXRayPanel
             {
                 const int PULSE_SIDE_PANEL_WIDTH = 25;
 
-                var sideColumn = new Rows(BuildPulseSidePanel());
+                bool last5 = SaladXRay.Rendering.GraphBuilder.ShowLast5;
+                var sideColumn = new Rows(last5 ? WorkloadTracker.BuildLast5Panel() : BuildPulseSidePanel());
 
                 var outerGrid = new Grid();
                 outerGrid.AddColumn(new GridColumn().Padding(0, 0, 0, 0));
-                outerGrid.AddColumn(new GridColumn().Width(PULSE_SIDE_PANEL_WIDTH).Padding(0, 0, 0, 0));
+                outerGrid.AddColumn(new GridColumn().Width(last5 ? WorkloadTracker.LAST5_W : PULSE_SIDE_PANEL_WIDTH).Padding(0, 0, 0, 0));
                 outerGrid.AddRow(grid, sideColumn);
                 outerGrid.Expand();
 
@@ -729,7 +734,7 @@ static IRenderable VmTable(Color border, string titleMk, int titleLen,
             table.AddColumn(new TableColumn("Label").Width(12).NoWrap());
             table.AddColumn(new TableColumn("Value").NoWrap());
 
-            int availWidth = AnsiConsole.Profile.Width - (WalletScreenIndex == 3 ? 22 : 0);
+            int availWidth = AnsiConsole.Profile.Width - (WalletScreenIndex == 3 ? 22 : 0) - SideExtra;
             int maxValWidth = Math.Max(10, availWidth - 26);
 
             foreach (var item in items)
